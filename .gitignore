@@ -29,3 +29,6 @@ dist-ssr
 !.env.example
 .vercel
 test-results
+
+# Original photographs. The website serves the copies in Supabase storage.
+public/gallery/

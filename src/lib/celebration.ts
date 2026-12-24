@@ -38,3 +38,6 @@ export function useRemaining() {
 
 /** Asks the music player to pause, for example while someone records. */
 export const quietMusic = () => window.dispatchEvent(new Event('celebration:quiet'))
+
+/** False while someone is recording, so the music cannot end up in their message. */
+export const musicAllowed = () => window.dispatchEvent(new Event('celebration:music', { cancelable: true }))

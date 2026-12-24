@@ -74,6 +74,13 @@ export function useRecorder(kind: MediaKind) {
 
   useEffect(() => release, [release])
 
+  // Keeps the background music off while the microphone is on.
+  useEffect(() => {
+    const refuse = (e: Event) => { if (session.current) e.preventDefault() }
+    window.addEventListener('celebration:music', refuse)
+    return () => window.removeEventListener('celebration:music', refuse)
+  }, [])
+
   const elapsed = (s: Session) => s.activeMs + (s.since ? performance.now() - s.since : 0)
 
   const stop = useCallback(() => {

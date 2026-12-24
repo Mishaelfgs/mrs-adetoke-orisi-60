@@ -67,7 +67,7 @@ vercel --prod
 - **Review:** only approved tributes ever appear. Check Written, Voice and Video in the dashboard.
 - **Photos:** add them under **Photos**. Star one to use it on the home page. They are public immediately.
 - **Reveal:** press **UNLOCK THE CELEBRATION**, or let the schedule do it. **Seal it again** reverses it and switches the schedule off.
-- **Music:** replace `public/audio/instrumental.mp3` with any track you have the right to use. The included one is a synthesised "Amazing Grace" (public domain melody) made by `scripts/make-music.mjs`.
+- **Music:** the site plays `public/audio/oba-ni-jesu-live.mp3`, set in `src/components/MusicPlayer.tsx`. Use only tracks you have the right to publish. The earlier synthesised "Amazing Grace" (public domain melody, made by `scripts/make-music.mjs`) is still in `public/audio/instrumental.mp3`.
 
 ## Limits
 
