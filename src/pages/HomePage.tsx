@@ -29,7 +29,7 @@ export default function HomePage() {
         ))}
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 pt-10 pb-16 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[1.15fr_1fr] lg:gap-16 lg:py-12">
           <motion.div initial={{ opacity: 0, y: calm ? 0 : 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9 }} className="text-center lg:text-left">
-            <h1 className="text-5xl leading-[1.02] text-champagne sm:text-7xl xl:text-8xl">MRS ADETOKE ORISI</h1>
+            <h1 className="text-4xl leading-[1.05] text-champagne sm:text-6xl xl:text-7xl">MRS ADETOOKE ABIODUN ADEREMI ORISI</h1>
             <p className="mt-5 font-serif text-xl text-blush italic sm:text-3xl">Celebrating 60 Years of Grace, Love &amp; Impact.</p>
             <div className="mt-8"><Countdown /></div>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
@@ -42,7 +42,7 @@ export default function HomePage() {
             <div className="weave rounded-t-full rounded-b-3xl p-3">
               <div className="grid aspect-4/5 place-items-center overflow-hidden rounded-t-full rounded-b-2xl bg-linear-to-b from-champagne to-blush">
                 {portrait
-                  ? <img src={portrait.url} alt="Mrs Adetoke Orisi" className="size-full object-cover" fetchPriority="high" />
+                  ? <img src={portrait.url} alt="Mrs Adetooke Abiodun Aderemi Orisi" className="size-full object-cover" fetchPriority="high" />
                   : <span className="font-serif text-[9rem] leading-none text-plum" aria-hidden>60</span>}
               </div>
             </div>
@@ -52,7 +52,7 @@ export default function HomePage() {
 
       <section className="mx-auto max-w-3xl px-5 py-20 text-center">
         <p className="font-serif text-2xl leading-relaxed text-plum sm:text-3xl">
-          On 25 December 2026, Mrs Adetoke Orisi turns 60. Family, friends and colleagues are gathering their words, voices and faces here as a gift to her.
+          On 25 December 2026, Mrs Adetooke Abiodun Aderemi Orisi turns 60. Family, friends and colleagues are gathering their words, voices and faces here as a gift to her.
         </p>
         <p className="mt-6 text-muted">
           {revealed ? 'The celebration is open. Come and see what everyone has shared.' : 'Something beautiful is waiting to be unveiled...'}

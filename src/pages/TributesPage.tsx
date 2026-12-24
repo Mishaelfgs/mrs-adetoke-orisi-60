@@ -54,7 +54,7 @@ function TributeWall() {
 
   return (
     <>
-      <PageTitle title="60 YEARS OF LOVE, GRACE & BEAUTIFUL MEMORIES">From everyone who loves you, Mrs Adetoke Orisi.</PageTitle>
+      <PageTitle title="60 YEARS OF LOVE, GRACE & BEAUTIFUL MEMORIES">From everyone who loves you, Mrs Adetooke Abiodun Aderemi Orisi.</PageTitle>
       <div className="mx-auto max-w-6xl px-5">
         <div className="mb-8 flex flex-wrap justify-center gap-2" role="group" aria-label="Choose a kind of tribute">
           {tabs.map(([key, label]) => (

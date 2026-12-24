@@ -4,19 +4,21 @@ export const loadWatermarkFont = () => document.fonts.load('600 40px "Fraunces V
 export function drawWatermark(ctx: CanvasRenderingContext2D, w: number, h: number) {
   const portrait = h > w
   const size = Math.round(portrait ? w * 0.054 : h * 0.052)
-  const label = 'MRS ADETOKE ORISI @60'
+  // The full name is too long for one readable line on an upright phone.
+  const lines = portrait ? ['MRS ADETOOKE ABIODUN', 'ADEREMI ORISI @60'] : ['MRS ADETOOKE ABIODUN ADEREMI ORISI @60']
   ctx.save()
   ctx.font = `600 ${size}px "Fraunces Variable", Georgia, serif`
   ctx.textBaseline = 'middle'
   ctx.textAlign = 'center'
-  const boxW = Math.min(ctx.measureText(label).width + size * 4.6, w * 0.94)
-  const boxH = size * 2.3
+  const boxW = Math.min(Math.max(...lines.map((line) => ctx.measureText(line).width)) + size * 4.6, w * 0.94)
+  const lineH = size * 1.2
+  const boxH = size * 1.1 + lineH * lines.length
   const x = (w - boxW) / 2
   const y = h - boxH - Math.round(h * 0.035)
   const mid = y + boxH / 2
 
   ctx.beginPath()
-  ctx.roundRect(x, y, boxW, boxH, boxH / 2)
+  ctx.roundRect(x, y, boxW, boxH, size * 1.15)
   ctx.fillStyle = 'rgba(35, 10, 34, 0.68)'
   ctx.fill()
   ctx.lineWidth = Math.max(1.5, size * 0.07)
@@ -28,7 +30,7 @@ export function drawWatermark(ctx: CanvasRenderingContext2D, w: number, h: numbe
   gold.addColorStop(0.5, '#fff0c9')
   gold.addColorStop(1, '#d8b565')
   ctx.fillStyle = gold
-  ctx.fillText(label, w / 2, mid + size * 0.05, boxW - size * 3.8)
+  lines.forEach((line, i) => ctx.fillText(line, w / 2, mid + size * 0.05 + (i - (lines.length - 1) / 2) * lineH, boxW - size * 3.8))
 
   // A small birthday candle at each end.
   for (const cx of [x + size * 1.15, x + boxW - size * 1.15]) {

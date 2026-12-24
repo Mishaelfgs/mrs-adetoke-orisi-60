@@ -165,7 +165,7 @@ async function lostConnection() {
   await shot(page, 'phone-retry', true)
 
   // Moving around the website keeps the recording.
-  await page.getByRole('link', { name: 'Mrs Adetoke Orisi @60' }).click()
+  await page.getByRole('link', { name: 'Mrs Adetooke Abiodun Aderemi Orisi @60' }).click()
   await page.getByRole('heading', { name: 'Check your recording' }).waitFor({ state: 'detached' })
   await page.goBack()
   await page.getByText('has not been delivered yet').waitFor()

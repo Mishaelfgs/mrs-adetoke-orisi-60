@@ -53,7 +53,7 @@ export function WritingHelper({ onUse }: { onUse: (message: string, relationship
         </div>
         <div>
           <label htmlFor={`${id}d`} className="mb-2 block font-semibold">
-            What makes Mrs Adetoke Orisi special to you? <span className="font-normal text-muted">(optional)</span>
+            What makes Mrs Adetooke Abiodun Aderemi Orisi special to you? <span className="font-normal text-muted">(optional)</span>
           </label>
           <textarea id={`${id}d`} rows={4} maxLength={DETAILS_MAX} className="field" value={form.details}
             onChange={(e) => setForm({ ...form, details: e.target.value })} placeholder="A memory, something she taught you, or what you admire" />

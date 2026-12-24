@@ -55,7 +55,7 @@ export function Layout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-ivory focus:p-4">Skip to content</a>
       <header className="sticky top-0 z-30 bg-plum text-ivory">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-5">
-          <Link to="/" className="font-serif text-lg whitespace-nowrap text-champagne sm:text-xl">Mrs Adetoke Orisi @60</Link>
+          <Link to="/" className="py-2 font-serif text-base leading-tight text-balance text-champagne sm:text-xl lg:text-lg">Mrs Adetooke Abiodun Aderemi Orisi @60</Link>
           <nav aria-label="Main" className="hidden gap-6 lg:flex">
             {links.map(([to, label]) => (
               <NavLink key={to} to={to} className={({ isActive }) =>
@@ -88,7 +88,7 @@ export function Layout() {
       <footer className="mt-20 bg-plum text-blush">
         <div className="weave h-2" aria-hidden />
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 pt-8 pb-24 text-base">
-          <p>Made with love for Mrs Adetoke Orisi, 25 December 2026.</p>
+          <p>Made with love for Mrs Adetooke Abiodun Aderemi Orisi, 25 December 2026.</p>
           <Link to="/admin" className="underline underline-offset-4">Family sign-in</Link>
         </div>
       </footer>

@@ -28,7 +28,7 @@ export function Reveal({ onDone }: { onDone: () => void }) {
       onKeyDown={(e) => e.key === 'Escape' && onDone()}
       className="fixed inset-0 z-50 grid place-items-center overflow-hidden bg-night px-6 text-center text-ivory">
       <div className="relative max-w-4xl">
-        <motion.p {...rise(1.1)} className="font-serif text-2xl text-blush italic">Happy birthday, Mrs Adetoke Orisi</motion.p>
+        <motion.p {...rise(1.1)} className="font-serif text-2xl text-blush italic">Happy birthday, Mrs Adetooke Abiodun Aderemi Orisi</motion.p>
         <motion.h2 {...rise(1.5)} className="mt-5 text-4xl leading-tight text-champagne sm:text-6xl">
           60 YEARS OF LOVE, GRACE &amp; BEAUTIFUL MEMORIES
         </motion.h2>

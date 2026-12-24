@@ -41,7 +41,7 @@ export default function MessagePage() {
     return (
       <>
         <PageTitle title="Thank you!">
-          Your birthday wishes have been safely delivered. Thank you for being part of Mrs Adetoke Orisi’s 60th birthday celebration!
+          Your birthday wishes have been safely delivered. Thank you for being part of Mrs Adetooke Abiodun Aderemi Orisi’s 60th birthday celebration!
         </PageTitle>
         <div className="flex flex-wrap justify-center gap-4 px-5">
           <Link className="btn-primary" to="/video">Record a video too</Link>
