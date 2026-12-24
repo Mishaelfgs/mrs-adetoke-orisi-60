@@ -287,6 +287,17 @@ export function useRecorder(kind: MediaKind) {
     }
   }, [kind, maxSeconds, release, stop])
 
+  /** Takes a finished video made from an uploaded file, so checking and sending work the same way. */
+  const adopt = useCallback((finished: Clip) => {
+    release()
+    keepDraft(kind, finished)
+    setClip(finished)
+    setSeconds(Math.round(finished.duration))
+    setError('')
+    setNotice('')
+    setPhase('review')
+  }, [kind, release])
+
   const discard = useCallback(() => {
     release()
     dropDraft(kind)
@@ -298,6 +309,6 @@ export function useRecorder(kind: MediaKind) {
 
   return {
     phase, error, notice, seconds, clip, aspect, maxSeconds,
-    refs: { camera, composite, overlay, meter }, prepare, start, pause, resume, stop, discard,
+    refs: { camera, composite, overlay, meter }, prepare, start, pause, resume, stop, adopt, discard,
   }
 }

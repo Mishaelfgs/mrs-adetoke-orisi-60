@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { MEDIA, mediaCompleteSchema, mediaStartSchema } from './_lib/contract.js'
+import { FROM_FILE, MEDIA, mediaCompleteSchema, mediaStartSchema } from './_lib/contract.js'
 import { db, handle, HttpError, json, rateLimit, readBody } from './_lib/server.js'
 
 const bodySchema = z.discriminatedUnion('action', [mediaStartSchema, mediaCompleteSchema])
@@ -21,7 +21,7 @@ async function start(request: Request, input: z.output<typeof mediaStartSchema>)
   if (input.duration > rules.maxSeconds + 4) throw new HttpError(400, 'This recording is too long.')
   await rateLimit(request, input.kind, 20, input.kind === 'video' ? 300 : 600)
 
-  const path = `${randomUUID()}.${extension}`
+  const path = `${input.source === 'file' ? FROM_FILE : ''}${randomUUID()}.${extension}`
   const { data: ticket, error } = await db().from('media_uploads').insert({
     kind: input.kind,
     contributor_name: input.name,

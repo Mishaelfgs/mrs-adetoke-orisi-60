@@ -32,6 +32,9 @@ export const MEDIA = {
 
 export type MediaKind = keyof typeof MEDIA
 
+/** Starts the stored name of a video that was uploaded from a file, so the dashboard can say so. */
+export const FROM_FILE = 'file-'
+
 // Strips control characters and invisible direction overrides, keeps line breaks
 // and the joiners that emoji need.
 const clean = (value: string) =>
@@ -66,6 +69,7 @@ export const mediaStartSchema = z.object({
   mime: z.string().max(60),
   size: z.number().int().positive(),
   duration: z.number().positive(),
+  source: z.literal('file').optional(),
   website: trap,
 })
 

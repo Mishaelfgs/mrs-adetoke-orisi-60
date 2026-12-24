@@ -1,8 +1,9 @@
-import { Camera, Circle, Download, Mic, Pause, Play, RotateCcw, Send, Square, Trash2 } from 'lucide-react'
+import { Camera, Circle, Download, Mic, Pause, Play, RotateCcw, Send, Square, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import type { MediaKind } from '../../api/_lib/contract'
 import { Confirm, Notice, PageTitle, PersonFields, Spinner } from '../components/ui'
+import { VideoImport } from '../features/recorder/VideoImport'
 import { useRecorder } from '../features/recorder/useRecorder'
 import { celebrate } from '../lib/confetti'
 import { getDraft } from '../lib/drafts'
@@ -13,7 +14,7 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 
 const copy = {
   voice: { title: 'Record a voice message', intro: 'Let her hear it from you. You can record for up to 3 minutes.', allow: 'Turn on my microphone', noun: 'voice message' },
-  video: { title: 'Record a video message', intro: 'Look into the camera and speak from the heart. You can record for up to 90 seconds.', allow: 'Turn on my camera', noun: 'video message' },
+  video: { title: 'Leave a video message', intro: 'Record one now, or send one you already have. It can be up to 90 seconds long.', allow: 'Turn on my camera', noun: 'video message' },
 }
 
 function explain(error: unknown) {
@@ -43,6 +44,10 @@ export default function RecordPage({ kind }: { kind: MediaKind }) {
   const [failure, setFailure] = useState('')
   const [sent, setSent] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [picked, setPicked] = useState<File | null>(null)
+  const [pickError, setPickError] = useState('')
+  const picker = useRef<HTMLInputElement>(null)
+  const uploaded = r.clip?.source === 'file'
   const unsent = !sent && ['recording', 'paused', 'review'].includes(r.phase)
   const live = ['starting', 'ready', 'recording', 'paused'].includes(r.phase)
 
@@ -55,6 +60,13 @@ export default function RecordPage({ kind }: { kind: MediaKind }) {
 
   // Leaving the page stops the upload. The recording is kept, and can be retried on return.
   useEffect(() => () => sending.current?.abort(), [])
+
+  const chooseFile = () => {
+    setPickError('')
+    // Never fall back to sending a video without its watermark.
+    if (typeof VideoEncoder !== 'undefined' && typeof VideoDecoder !== 'undefined') picker.current!.click()
+    else setPickError('This browser cannot add the birthday watermark. Please open this page in an up-to-date Chrome or Safari, or record a video here instead.')
+  }
 
   const startAfresh = () => {
     setFailure('')
@@ -96,7 +108,7 @@ export default function RecordPage({ kind }: { kind: MediaKind }) {
           Your birthday wishes have been safely delivered. Thank you for being part of Mrs Adetooke Abiodun Aderemi Orisi’s 60th birthday celebration!
         </PageTitle>
         <div className="flex flex-wrap justify-center gap-4 px-5">
-          <button className="btn-primary" onClick={() => setSent(false)}>Record another</button>
+          <button className="btn-primary" onClick={() => setSent(false)}>{kind === 'video' ? 'Send another video' : 'Record another'}</button>
           <Link className="btn-line text-plum" to="/message">Write a message too</Link>
         </div>
       </>
@@ -108,10 +120,38 @@ export default function RecordPage({ kind }: { kind: MediaKind }) {
       <PageTitle title={text.title}>{text.intro}</PageTitle>
       <div className="mx-auto max-w-3xl space-y-6 px-5">
         {r.error && <Notice kind="error">{r.error}</Notice>}
+        {pickError && <Notice kind="error">{pickError}</Notice>}
         {r.notice && <Notice>{r.notice}</Notice>}
 
         <section className="card" aria-label="Recorder">
-          {r.phase === 'idle' && (
+          {kind === 'video' && (
+            <input ref={picker} type="file" accept="video/*" hidden aria-label="Choose a video"
+              onChange={(e) => { setPicked(e.target.files?.[0] ?? null); e.target.value = '' }} />
+          )}
+          {r.phase === 'idle' && picked && (
+            <VideoImport file={picked} onCancel={() => setPicked(null)} onError={(message) => { setPicked(null); setPickError(message) }}
+              onDone={(clip) => { setPicked(null); startAfresh(); r.adopt(clip) }} />
+          )}
+          {r.phase === 'idle' && !picked && kind === 'video' && (
+            <div className="text-center">
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div className="flex flex-col items-center rounded-2xl bg-cream p-6">
+                  <Camera className="size-9 text-rose" aria-hidden />
+                  <h2 className="mt-3 text-2xl text-plum">Record a video</h2>
+                  <p className="mt-2 mb-5 text-base">Use your camera now. If your browser asks, choose “Allow”. We stop at 90 seconds.</p>
+                  <button className="btn-primary mt-auto w-full px-3" onClick={() => { setPickError(''); void r.prepare() }}><Camera aria-hidden />{text.allow}</button>
+                </div>
+                <div className="flex flex-col items-center rounded-2xl bg-cream p-6">
+                  <Upload className="size-9 text-rose" aria-hidden />
+                  <h2 className="mt-3 text-2xl text-plum">Upload a video</h2>
+                  <p className="mt-2 mb-5 text-base">Choose an MP4, MOV or WebM from this device, no longer than 90 seconds and up to 35 MB.</p>
+                  <button className="btn-primary mt-auto w-full px-3" onClick={chooseFile}><Upload aria-hidden />Choose a video</button>
+                </div>
+              </div>
+              <p className="mt-6 text-base text-muted">Every video gets the birthday watermark. Nothing is sent until you press Send, and it stays private until the celebration opens.</p>
+            </div>
+          )}
+          {r.phase === 'idle' && kind === 'voice' && (
             <div className="text-center">
               <ol className="mx-auto mb-8 max-w-md space-y-3 text-left">
                 {[`Press the button below. If your browser asks, choose “Allow”.`, 'Press Start, then speak.', 'Press Stop, check it, and send it.'].map((step, i) => (
@@ -119,7 +159,7 @@ export default function RecordPage({ kind }: { kind: MediaKind }) {
                 ))}
               </ol>
               <button className="btn-primary" onClick={r.prepare}>
-                {kind === 'video' ? <Camera aria-hidden /> : <Mic aria-hidden />}{text.allow}
+                <Mic aria-hidden />{text.allow}
               </button>
               <p className="mt-5 text-base text-muted">Nothing is sent until you press Send. It stays private until the birthday celebration opens.</p>
             </div>
@@ -167,12 +207,12 @@ export default function RecordPage({ kind }: { kind: MediaKind }) {
 
           {r.phase === 'review' && r.clip && (
             <div>
-              <h2 className="mb-4 text-center text-2xl text-plum">Check your recording ({clock(r.seconds)})</h2>
+              <h2 className="mb-4 text-center text-2xl text-plum">Check your {uploaded ? 'video' : 'recording'} ({clock(r.seconds)})</h2>
               {kind === 'video'
                 ? <video src={r.clip.url} controls playsInline className="mx-auto max-h-[62svh] max-w-full rounded-2xl bg-night" />
                 : <audio src={r.clip.url} controls className="w-full" />}
               <div className="mt-5 flex flex-wrap justify-center gap-3">
-                <button className="btn-line text-plum" disabled={progress !== null} onClick={() => { startAfresh(); void r.prepare() }}><RotateCcw aria-hidden />Record again</button>
+                <button className="btn-line text-plum" disabled={progress !== null} onClick={() => { startAfresh(); if (uploaded) r.discard(); else void r.prepare() }}><RotateCcw aria-hidden />{uploaded ? 'Choose another video' : 'Record again'}</button>
                 <a className="btn-line text-plum" href={r.clip.url} download={`birthday-message.${r.clip.mime.split('/')[1]}`}><Download aria-hidden />Save a copy</a>
                 <button className="btn-line text-rose" disabled={progress !== null} onClick={() => setConfirmDelete(true)}><Trash2 aria-hidden />Delete</button>
               </div>

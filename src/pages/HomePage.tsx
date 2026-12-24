@@ -8,7 +8,7 @@ import { useCelebration } from '../lib/celebration'
 const ways = [
   { to: '/message', icon: PenLine, title: 'Write', text: 'Send a birthday message. If the words won’t come, we can help you find them.', action: 'Write a message' },
   { to: '/voice', icon: Mic, title: 'Speak', text: 'Record a prayer, a song or a story in your own voice.', action: 'Record your voice' },
-  { to: '/video', icon: Video, title: 'Show up', text: 'Record up to 90 seconds on your phone or computer camera.', action: 'Record a video' },
+  { to: '/video', icon: Video, title: 'Show up', text: 'Record up to 90 seconds, or upload a video you already have.', action: 'Record a video' },
 ]
 // Left %, size px, seconds, colour
 const petals = [[6, 10, 13, '#c39a45'], [17, 6, 17, '#f3c9d3'], [33, 8, 15, '#ead3a0'], [48, 5, 19, '#b03a64'],

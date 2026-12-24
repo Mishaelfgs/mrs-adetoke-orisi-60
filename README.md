@@ -73,7 +73,7 @@ vercel --prod
 
 | What | Limit |
 | --- | --- |
-| Video | 90 seconds, 35 MB |
+| Video, recorded or uploaded | 90 seconds, 35 MB |
 | Voice | 3 minutes, 8 MB |
 | Written message | 3,000 characters |
 | Per connection, each hour | 40 messages, 20 voice, 20 video, 40 writing suggestions |
@@ -96,5 +96,6 @@ Tests run against a local stand-in (`tests/fake-supabase.ts`) and never touch yo
 
 - Visitors have no write access to any table. Submissions go through `/api`, which validates and rate-limits them.
 - Row Level Security shows a tribute only when it is approved **and** the celebration is open.
+- Uploaded videos are watermarked in the guest's browser (`src/features/recorder/convert.ts`), frame by frame, with the same watermark as camera recordings. The original file is never sent. Their stored names start with `file-`.
 - Recordings sit in private buckets. `/api/media` gives a ten-minute link, only for approved recordings after the reveal.
 - The reveal rule compares the scheduled time with the clock on every request, so it opens on time even if the background job is late.

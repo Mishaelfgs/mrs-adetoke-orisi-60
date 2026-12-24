@@ -1,6 +1,6 @@
 import { Check, Download, Play, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
-import { MEDIA } from '../../../api/_lib/contract'
+import { FROM_FILE, MEDIA } from '../../../api/_lib/contract'
 import { Confirm, Notice, Spinner } from '../../components/ui'
 import { quietMusic } from '../../lib/celebration'
 import { supabase } from '../../lib/supabase'
@@ -60,7 +60,8 @@ export function Contributions({ kind, items, reload }: { kind: Kind; items: Cont
                 <h3 className="font-sans text-xl font-semibold text-plum">{item.contributor_name}</h3>
                 <p className="text-base text-muted">
                   {[item.relationship, new Date(item.created_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }),
-                    item.duration_seconds && `${item.duration_seconds} seconds`].filter(Boolean).join(', ')}
+                    item.duration_seconds && `${item.duration_seconds} seconds`,
+                    kind === 'video' && (item.storage_path!.startsWith(FROM_FILE) ? 'uploaded from a file' : 'recorded here')].filter(Boolean).join(', ')}
                 </p>
               </div>
               <span className={`rounded-full px-3 py-1 text-base font-semibold ${badge[item.status]}`}>{item.status === 'pending' ? 'Waiting' : item.status === 'approved' ? 'Approved' : 'Rejected'}</span>

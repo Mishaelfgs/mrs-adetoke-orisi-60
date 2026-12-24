@@ -107,7 +107,7 @@ function transfer(url: string, file: Blob, signal: AbortSignal, onProgress: (p: 
  * sends the file again if it did not.
  */
 export async function sendRecording(kind: MediaKind, draft: Draft, signal: AbortSignal, onProgress: (p: Progress) => void) {
-  const { clip: { blob, mime, duration }, person } = draft
+  const { clip: { blob, mime, duration, source }, person } = draft
   const tell = (stage: Stage, percent = 0) => onProgress({ stage, percent, slow: false })
 
   /** True when delivered. Otherwise a fresh link to the same path, or nothing if the record has expired. */
@@ -131,7 +131,7 @@ export async function sendRecording(kind: MediaKind, draft: Draft, signal: Abort
   }
   if (!url) {
     tell('preparing')
-    const { status, data } = await call({ action: 'start', kind, ...person, mime, duration, size: blob.size }, signal)
+    const { status, data } = await call({ action: 'start', kind, ...person, mime, duration, size: blob.size, source }, signal)
     if (status >= 300 || !data?.uploadId || !data.uploadUrl) throw new UploadError('failed', data?.error)
     draft.uploadId = data.uploadId
     url = data.uploadUrl

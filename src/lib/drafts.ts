@@ -1,7 +1,11 @@
 import type { MediaKind } from '../../api/_lib/contract'
 import { nobody, type Person } from './person'
 
-export interface Clip { blob: Blob; url: string; mime: string; duration: number }
+export interface Clip {
+  blob: Blob; url: string; mime: string; duration: number
+  /** Set when the guest chose a saved video instead of recording one here. */
+  source?: 'file'
+}
 
 /** A finished recording that has not been confirmed as delivered. */
 export interface Draft {
