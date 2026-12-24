@@ -8,6 +8,8 @@ import type { Clip } from '../../lib/drafts'
 import { drawWatermark, loadWatermarkFont } from './watermark'
 
 const { maxSeconds, maxBytes } = MEDIA.video
+/** For the file a guest chooses. It is read in pieces, and only the much smaller result is sent, within maxBytes. */
+const MAX_ORIGINAL = 200 * 1024 * 1024
 /** Phones often save a 90-second video as 90.1 seconds. */
 const GRACE = 0.5
 const MIMES = ['video/mp4', 'video/quicktime', 'video/webm', 'video/x-m4v', 'video/3gpp', 'application/octet-stream', '']
@@ -47,8 +49,8 @@ const read = (blob: Blob) => new Input({ source: new BlobSource(blob), formats: 
 export async function addWatermark(file: File, canvas: HTMLCanvasElement, signal: AbortSignal, onProgress: (percent: number) => void): Promise<Clip> {
   if (!file.size) throw new VideoFileError('That file is empty. Please choose another video.')
   if (!MIMES.includes(file.type.split(';')[0].toLowerCase())) throw wrongType()
-  if (file.size > maxBytes) {
-    throw new VideoFileError(`That video is ${Math.ceil(file.size / 1024 / 1024)} MB, and the limit is ${maxBytes / 1024 / 1024} MB. ` +
+  if (file.size > MAX_ORIGINAL) {
+    throw new VideoFileError(`That video is ${Math.ceil(file.size / 1024 / 1024)} MB, and the limit is ${MAX_ORIGINAL / 1024 / 1024} MB. ` +
       'Try a shorter video. You can also send it to yourself on WhatsApp, save that smaller copy, and choose it here.')
   }
   const input = read(file)

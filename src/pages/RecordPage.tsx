@@ -144,7 +144,7 @@ export default function RecordPage({ kind }: { kind: MediaKind }) {
                 <div className="flex flex-col items-center rounded-2xl bg-cream p-6">
                   <Upload className="size-9 text-rose" aria-hidden />
                   <h2 className="mt-3 text-2xl text-plum">Upload a video</h2>
-                  <p className="mt-2 mb-5 text-base">Choose an MP4, MOV or WebM from this device, no longer than 90 seconds and up to 35 MB.</p>
+                  <p className="mt-2 mb-5 text-base">Choose an MP4, MOV or WebM from this device, no longer than 90 seconds and up to 200 MB.</p>
                   <button className="btn-primary mt-auto w-full px-3" onClick={chooseFile}><Upload aria-hidden />Choose a video</button>
                 </div>
               </div>

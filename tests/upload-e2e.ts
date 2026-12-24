@@ -2,7 +2,7 @@
 //   npm run test:upload [folder] [chrome|firefox]
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium, firefox, type Page } from 'playwright-core'
 import { ADMINS, PASSWORD, SECRET, startFake } from './fake-supabase.ts'
@@ -30,8 +30,11 @@ ff(...picture('640x360', 3), ...h264, at('nosound.mp4'))
 ff(...picture('320x180', 95), ...sound(95), ...h264, at('long.mp4'))
 ff(...picture('320x180', 90.1), ...sound(90.1), ...h264, at('ninety.mp4'))
 ff('-i', at('in.webm'), '-c', 'copy', at('in.mkv'))
+// A full-length phone recording, far larger than storage accepts.
+ff(...picture('1920x1080', 90, 30).map((a) => a.replace(/^color.*/, '$&,noise=alls=24:allf=t')), ...sound(90), ...h264, '-b:v', '16M', '-minrate', '16M', '-maxrate', '16M', '-bufsize', '8M', at('phone.mp4'))
+assert.ok(statSync(at('phone.mp4')).size > 100 * 1024 * 1024, 'the large test video is too small')
 const good = readFileSync(at('in.mp4'))
-writeFileSync(at('big.mp4'), Buffer.concat([good, Buffer.alloc(36 * 1024 * 1024)]))
+writeFileSync(at('big.mp4'), Buffer.concat([good, Buffer.alloc(201 * 1024 * 1024)]))
 writeFileSync(at('text.mp4'), 'this is not a video at all')
 writeFileSync(at('damaged.mp4'), Buffer.concat([good.subarray(0, 40), Buffer.alloc(50_000, 7)]))
 writeFileSync(at('cut.mp4'), good.subarray(0, Math.round(good.length / 2)))
@@ -159,7 +162,7 @@ async function refusals() {
     assert.equal(await page.locator('main form').count(), 0)
   }
   await refused('long.mp4', /1:3\d long/)
-  await refused('big.mp4', 'the limit is 35 MB')
+  await refused('big.mp4', 'the limit is 200 MB')
   await refused('text.mp4', 'not a video we can use')
   await refused('in.mkv', 'not a video we can use')
   await refused('damaged.mp4', 'could not open that video')
@@ -205,14 +208,14 @@ async function lostConnection() {
 
 async function whole() {
   const page = await open()
-  await prepare(page, 'ninety.mp4')
-  await review(page, 130_000)
+  await prepare(page, 'phone.mp4')
+  await review(page, 200_000)
   await page.getByLabel('Your full name').fill('Whole Upload')
   await button(page, 'Send my video message').click()
   await page.getByText('have been safely delivered').waitFor()
   const [row] = await rows('video_messages', 'Whole Upload')
   assert.equal(row.duration_seconds, 90)
-  return `${inspect(save(row.storage_path, 'Whole-Upload'), 90, 'wide')}, ${(fake.files.get(`birthday-videos/${row.storage_path}`)!.bytes.length / 1048576).toFixed(1)} MB`
+  return `from ${Math.round(statSync(at('phone.mp4')).size / 1048576)} MB: ${inspect(save(row.storage_path, 'Whole-Upload'), 90, 'wide')}, ${(fake.files.get(`birthday-videos/${row.storage_path}`)!.bytes.length / 1048576).toFixed(1)} MB`
 }
 
 async function moderation() {
@@ -265,7 +268,7 @@ await step('iPhone HEVC', hevc)
 await step('video without sound', () => deliver('nosound.mp4', 'Silent Upload', 3, 'wide', false))
 await step('too long, too big, wrong, damaged, cancelled, old browser', refusals)
 await step('lost connection, retry, one delivery', lostConnection)
-await step('whole 90 seconds', whole)
+await step('large 90-second phone video', whole)
 await step('dashboard: label, play, reject, approve, download, delete, sealed', moderation)
 if (problems.length) { failed = true; console.log('Browser errors:\n' + [...new Set(problems)].join('\n').slice(0, 3000)) }
 await Promise.all([browser.close(), site.close(), fake.close()])

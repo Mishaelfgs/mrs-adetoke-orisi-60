@@ -73,7 +73,8 @@ vercel --prod
 
 | What | Limit |
 | --- | --- |
-| Video, recorded or uploaded | 90 seconds, 35 MB |
+| Video, recorded or uploaded | 90 seconds, 35 MB once watermarked |
+| Video file a guest chooses | 200 MB |
 | Voice | 3 minutes, 8 MB |
 | Written message | 3,000 characters |
 | Per connection, each hour | 40 messages, 20 voice, 20 video, 40 writing suggestions |
