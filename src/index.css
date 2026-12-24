@@ -1,0 +1,62 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/dm-sans';
+
+@theme {
+  --font-serif: 'Fraunces Variable', Georgia, serif;
+  --font-sans: 'DM Sans Variable', system-ui, sans-serif;
+  --color-night: #230a22;
+  --color-plum: #3a1238;
+  --color-plum-soft: #6b2c66;
+  --color-rose: #b03a64;
+  --color-blush: #f3c9d3;
+  --color-gold: #c39a45;
+  --color-champagne: #ead3a0;
+  --color-ivory: #fffaf1;
+  --color-cream: #f8eddb;
+  --color-ink: #2f1a2c;
+  --color-muted: #6f5669;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-ivory font-sans text-lg text-ink antialiased; }
+  h1, h2, h3 { @apply font-serif text-balance; }
+  :focus-visible { @apply outline-3 outline-offset-3 outline-rose; }
+  dialog { @apply m-auto; }
+  dialog::backdrop { background: rgb(35 10 34 / 0.75); }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, ::before, ::after { animation: none !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-13 cursor-pointer items-center justify-center gap-2.5 rounded-full px-7 py-3 text-center font-semibold transition hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-50;
+}
+@utility btn-primary { @apply btn bg-plum text-ivory hover:bg-plum-soft; }
+@utility btn-gold { @apply btn bg-champagne text-night hover:bg-ivory; }
+@utility btn-line { @apply btn border-2 border-current hover:bg-current/10; }
+@utility btn-small { @apply min-h-11 px-4 py-2 text-base; }
+@utility field {
+  @apply w-full rounded-xl border-2 border-plum/25 bg-white px-4 py-3 text-lg text-ink placeholder:text-muted focus:border-plum focus:outline-none;
+}
+@utility card { @apply rounded-3xl border border-gold/30 bg-white p-6 sm:p-8; }
+
+/* A strip of woven colour, after the striped cloth worn to Yoruba celebrations. */
+@utility weave {
+  background:
+    repeating-linear-gradient(0deg, rgb(35 10 34 / 0.16) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg,
+      #87407f 0 22px, #c39a45 22px 26px, #6b2c66 26px 34px, #ead3a0 34px 36px,
+      #b03a64 36px 50px, #ead3a0 50px 52px, #6b2c66 52px 60px, #c39a45 60px 64px);
+}
+
+/* CSS rather than JavaScript, so it stays smooth on modest phones. */
+.petal { opacity: 0; animation: petal-fall linear infinite; will-change: transform; }
+@keyframes petal-fall {
+  0% { opacity: 0; transform: none; }
+  15%, 80% { opacity: 0.8; }
+  50% { transform: translate3d(24px, 57svh, 0) rotate(130deg); }
+  100% { opacity: 0; transform: translate3d(-10px, 115svh, 0) rotate(260deg); }
+}
