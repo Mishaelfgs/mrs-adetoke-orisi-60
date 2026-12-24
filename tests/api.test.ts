@@ -82,3 +82,37 @@ test('recordings: refused when wrong, private until approved and revealed', asyn
   await fake.db.exec('update celebration_settings set is_revealed = false')
   expect((await play(id)).status).toBe(404)
 })
+
+const complete = (uploadId: string) => call(media, { action: 'complete', uploadId })
+const count = async (table: string, path: string) =>
+  (await fake.db.query(`select 1 from ${table} where storage_path = $1`, [path])).rows.length
+const pathOf = async (id: string) =>
+  (await fake.db.query<{ storage_path: string }>('select storage_path from media_uploads where id = $1', [id])).rows[0].storage_path
+
+test('a retry continues the same upload and can only create one tribute', async () => {
+  const { body: { uploadId, uploadUrl } } = await start()
+  const path = await pathOf(uploadId)
+  const missing = await complete(uploadId)
+  expect(missing.status).toBe(409)
+  expect(new URL(missing.body.uploadUrl).pathname).toBe(new URL(uploadUrl).pathname)
+  expect((await upload(missing.body.uploadUrl, WEBM)).ok).toBe(true)
+  // The first link arrives late: storage must refuse to overwrite.
+  expect((await upload(uploadUrl, WEBM)).ok).toBe(false)
+
+  const results = await Promise.all([1, 2, 3, 4].map(() => complete(uploadId)))
+  expect(results.every((r) => r.status < 300 && r.body.ok)).toBe(true)
+  expect((await complete(uploadId)).body).toEqual({ ok: true })
+  expect(await count('video_messages', path)).toBe(1)
+})
+
+test('an expired upload can never be completed, but a finished one still reports success', async () => {
+  const late = (await start()).body
+  await upload(late.uploadUrl, WEBM)
+  const done = (await start()).body
+  await upload(done.uploadUrl, WEBM)
+  expect((await complete(done.uploadId)).status).toBe(201)
+  await fake.db.query(`update media_uploads set expires_at = now() - interval '1 minute' where id = any($1)`, [[late.uploadId, done.uploadId]])
+  expect((await complete(late.uploadId)).status).toBe(410)
+  expect(await count('video_messages', await pathOf(late.uploadId))).toBe(0)
+  expect((await complete(done.uploadId)).status).toBe(200)
+})

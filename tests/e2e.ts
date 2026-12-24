@@ -123,6 +123,91 @@ async function video() {
   writeFileSync(join(out, `saved-video.${name.split('.').pop()}`), file.bytes)
 }
 
+/** Records a short clip and fills in the name, ready to send. */
+async function recorded(kind: 'voice' | 'video', name: string) {
+  const page = await open(`/${kind}`, { ...media, ...phone })
+  await button(page, /^Turn on my/).click()
+  await button(page, 'Start recording').click()
+  await page.getByText(/0:0[2-9]/).waitFor()
+  await button(page, 'Stop').click()
+  await page.getByLabel('Your full name').fill(name)
+  return page
+}
+const rows = async (table: string, name: string) =>
+  (await fake.db.query<{ storage_path: string }>(`select * from ${table} where contributor_name = $1`, [name])).rows
+const HOLD = () => new Promise<void>(() => {})
+const PUT = '**/object/upload/sign/**'
+
+async function lostConnection() {
+  const page = await recorded('voice', 'Retry Voice')
+  await page.route(PUT, HOLD)
+  await button(page, 'Send my voice message').click()
+  await page.getByText('Sending, 0%').waitFor()
+  assert.ok(await button(page, 'Record again').isDisabled())
+  await page.context().setOffline(true)
+  await page.getByText('The connection was lost').waitFor()
+  assert.ok(await button(page, 'Retry upload').isEnabled())
+  assert.ok(await button(page, 'Record again').isEnabled())
+  const [copy] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Save a copy' }).click()])
+  assert.match(copy.suggestedFilename(), /^birthday-message\./)
+  await shot(page, 'phone-retry', true)
+
+  // Moving around the website keeps the recording.
+  await page.getByRole('link', { name: 'Mrs Adetoke Orisi @60' }).click()
+  await page.getByRole('heading', { name: 'Check your recording' }).waitFor({ state: 'detached' })
+  await page.goBack()
+  await page.getByText('has not been delivered yet').waitFor()
+  assert.equal(await page.getByLabel('Your full name').inputValue(), 'Retry Voice')
+  await page.waitForFunction(() => (document.querySelector<HTMLMediaElement>('main audio')?.readyState ?? 0) > 0)
+
+  await page.context().setOffline(false)
+  await page.unroute(PUT)
+  // Several presses in the same instant.
+  await page.locator('main form').evaluate((f: HTMLFormElement) => { for (let i = 0; i < 5; i++) f.requestSubmit() })
+  await page.getByText('have been safely delivered').waitFor()
+  assert.equal((await rows('voice_messages', 'Retry Voice')).length, 1)
+  assert.equal((await rows('media_uploads', 'Retry Voice')).length, 1)
+}
+
+async function lostConfirmation() {
+  const page = await recorded('video', 'Retry Video')
+  // Make the page's long timeouts 15 times shorter: 45 seconds becomes 3.
+  await page.evaluate(() => {
+    const real = window.setTimeout.bind(window)
+    window.setTimeout = ((fn: () => void, ms = 0) => real(fn, ms >= 10_000 ? ms / 15 : ms)) as typeof window.setTimeout
+  })
+  await page.route(PUT, HOLD)
+  await button(page, 'Send my video message').click()
+  await page.getByText('the upload has stalled').waitFor()
+  await page.getByText('The upload stopped moving').waitFor()
+  await page.unroute(PUT)
+
+  // The website's own server stops answering.
+  await page.route('**/api/media', HOLD)
+  await button(page, 'Retry upload').click()
+  await page.getByText('checking whether your recording already arrived').waitFor()
+  await page.getByText('The upload stopped moving').waitFor()
+  await page.unroute('**/api/media')
+
+  // The recording is delivered, but the confirmation never reaches the phone.
+  await page.route('**/api/media', async (route) => {
+    const response = await route.fetch()
+    return response.status() === 201 ? route.abort('connectionreset') : route.fulfill({ response })
+  })
+  await button(page, 'Retry upload').click()
+  await page.getByText('The connection was lost').waitFor()
+  assert.equal((await rows('video_messages', 'Retry Video')).length, 1)
+  await page.unroute('**/api/media')
+
+  let uploads = 0
+  page.on('request', (r) => { if (r.method() === 'PUT') uploads++ })
+  await button(page, 'Retry upload').click()
+  await page.getByText('have been safely delivered').waitFor()
+  assert.equal(uploads, 0, 'a delivered recording was uploaded again')
+  assert.equal((await rows('video_messages', 'Retry Video')).length, 1)
+  assert.equal((await rows('media_uploads', 'Retry Video')).length, 1)
+}
+
 async function denied() {
   const page = await open('/video')
   await page.evaluate(() => {
@@ -266,6 +351,14 @@ await Promise.all([
   step('home, music, gallery and screen sizes', looks),
   step('countdown reaches zero', countdownEnds),
 ])
+// These break the network on purpose, so their failed requests are expected.
+const before = problems.length
+await Promise.all([
+  step('lost connection: controls return, copy, keep, retry once', lostConnection),
+  step('stalled upload, silent server, lost confirmation: no duplicate', lostConfirmation),
+])
+problems.push(...problems.splice(before).filter((p) => !p.includes('Failed to load resource')))
+for (const t of ['voice_messages', 'video_messages']) await fake.db.exec(`delete from ${t} where contributor_name like 'Retry %'`)
 if (!failed) await step('admin review, photos, schedule, reveal, reverse', administer)
 if (problems.length) { failed = true; console.log('Browser errors:\n' + [...new Set(problems)].join('\n').slice(0, 3000)) }
 await Promise.all([browser.close(), site.close(), fake.close()])

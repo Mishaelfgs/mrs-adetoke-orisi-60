@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { MEDIA, type MediaKind } from '../../../api/_lib/contract'
 import { quietMusic } from '../../lib/celebration'
+import { dropDraft, getDraft, keepDraft, type Clip } from '../../lib/drafts'
 import { drawWatermark, loadWatermarkFont } from './watermark'
 
 export type Phase = 'idle' | 'starting' | 'ready' | 'recording' | 'paused' | 'review'
-export interface Clip { blob: Blob; url: string; mime: string; duration: number }
 
 // MP4 first: it plays everywhere, including older iPhones.
 const FORMATS: Record<MediaKind, string[]> = {
@@ -39,11 +39,11 @@ function explain(error: unknown, kind: MediaKind) {
 }
 
 export function useRecorder(kind: MediaKind) {
-  const [phase, setPhase] = useState<Phase>('idle')
+  const [phase, setPhase] = useState<Phase>(() => (getDraft(kind) ? 'review' : 'idle'))
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [seconds, setSeconds] = useState(0)
-  const [clip, setClip] = useState<Clip | null>(null)
+  const [seconds, setSeconds] = useState(() => Math.round(getDraft(kind)?.clip.duration ?? 0))
+  const [clip, setClip] = useState<Clip | null>(() => getDraft(kind)?.clip ?? null)
   const [aspect, setAspect] = useState(4 / 3)
   const camera = useRef<HTMLVideoElement>(null)
   const composite = useRef<HTMLCanvasElement>(null)
@@ -73,7 +73,6 @@ export function useRecorder(kind: MediaKind) {
   }, [])
 
   useEffect(() => release, [release])
-  useEffect(() => () => { if (clip) URL.revokeObjectURL(clip.url) }, [clip])
 
   const elapsed = (s: Session) => s.activeMs + (s.since ? performance.now() - s.since : 0)
 
@@ -170,6 +169,7 @@ export function useRecorder(kind: MediaKind) {
     release()
     const mine = attempt.current
     quietMusic()
+    dropDraft(kind)
     setClip(null)
     setSeconds(0)
     setError('')
@@ -250,7 +250,9 @@ export function useRecorder(kind: MediaKind) {
           setPhase('idle')
           return
         }
-        setClip({ blob, url: URL.createObjectURL(blob), mime, duration })
+        const finished = { blob, url: URL.createObjectURL(blob), mime, duration }
+        keepDraft(kind, finished)
+        setClip(finished)
         setSeconds(Math.round(duration))
         setPhase('review')
       }
@@ -280,11 +282,12 @@ export function useRecorder(kind: MediaKind) {
 
   const discard = useCallback(() => {
     release()
+    dropDraft(kind)
     setClip(null)
     setSeconds(0)
     setNotice('')
     setPhase('idle')
-  }, [release])
+  }, [kind, release])
 
   return {
     phase, error, notice, seconds, clip, aspect, maxSeconds,

@@ -59,11 +59,18 @@ async function complete(uploadId: string) {
   if (!ticket) throw new HttpError(404, 'We could not find this recording. Please send it again.')
   // A retry after a dropped connection should look like success.
   if (ticket.completed_at) return json({ ok: true })
+  const expired = new HttpError(410, 'This upload has expired. Please send your recording again.')
+  if (Date.parse(ticket.expires_at) <= Date.now()) throw expired
 
   const rules = MEDIA[ticket.kind as keyof typeof MEDIA]
   const bucket = db().storage.from(rules.bucket)
   const info = await bucket.info(ticket.storage_path)
-  if (info.error || !info.data) throw new HttpError(409, 'The upload did not finish. Please send it again.')
+  if (info.error || !info.data) {
+    // A new link to the same path, so a retry continues this upload instead of starting another.
+    const again = await bucket.createSignedUploadUrl(ticket.storage_path)
+    if (again.error) throw again.error
+    return json({ error: 'The upload did not finish. Please send it again.', uploadUrl: again.data.signedUrl }, 409)
+  }
   const signed = await bucket.createSignedUrl(ticket.storage_path, 60)
   if (signed.error) throw signed.error
   const size = info.data.size ?? 0
@@ -72,7 +79,13 @@ async function complete(uploadId: string) {
     throw new HttpError(400, 'This recording could not be read. Please record it again.')
   }
   const done = await db().rpc('complete_media_upload', { p_upload: uploadId, p_size: size })
-  if (done.error) throw done.error
+  if (done.error) {
+    // The database completes each upload once. If another request got there first, this one succeeded too.
+    const now = await db().from('media_uploads').select('completed_at').eq('id', uploadId).maybeSingle()
+    if (now.data?.completed_at) return json({ ok: true })
+    if (done.error.code === 'P0001') throw expired
+    throw done.error
+  }
   return json({ ok: true }, 201)
 }
 

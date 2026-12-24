@@ -45,6 +45,7 @@ export async function startFake(port: number) {
       'select * from storage.buckets where id = $1', [bucket])).rows
     if (bytes.length > b.file_size_limit) throw Object.assign(new Error('too large'), { status: 413 })
     if (!b.allowed_mime_types.includes(type)) throw Object.assign(new Error(`mime ${type} not allowed`), { status: 415 })
+    if (files.has(`${bucket}/${name}`)) throw Object.assign(new Error('The resource already exists'), { status: 409 })
     await run(auth, 'insert into storage.objects (bucket_id, name) values ($1, $2)', [bucket, name])
     files.set(`${bucket}/${name}`, { bytes, type })
   }

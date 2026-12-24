@@ -1,12 +1,13 @@
 import { Camera, Circle, Download, Mic, Pause, Play, RotateCcw, Send, Square, Trash2 } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import type { MediaKind } from '../../api/_lib/contract'
 import { Confirm, Notice, PageTitle, PersonFields, Spinner } from '../components/ui'
 import { useRecorder } from '../features/recorder/useRecorder'
-import { sendRecording } from '../lib/api'
 import { celebrate } from '../lib/confetti'
+import { getDraft } from '../lib/drafts'
 import { nobody } from '../lib/person'
+import { sendRecording, UploadError, type Progress } from '../lib/upload'
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
@@ -15,11 +16,30 @@ const copy = {
   video: { title: 'Record a video message', intro: 'Look into the camera and speak from the heart. You can record for up to 90 seconds.', allow: 'Turn on my camera', noun: 'video message' },
 }
 
+function explain(error: unknown) {
+  if (!(error instanceof UploadError)) return 'Something went wrong while sending.'
+  if (error.reason === 'offline') return 'The connection was lost. Please check your internet, then retry.'
+  if (error.reason === 'stalled') return 'The upload stopped moving, so we stopped waiting. Try to find a stronger signal, then retry.'
+  return error.message
+}
+
+function describe({ stage, percent, slow }: Progress, retrying: boolean) {
+  if (slow) return 'The connection is very slow and the upload has stalled. We are still trying, so please keep this page open.'
+  if (stage === 'checking') return 'Trying again. First, we are checking whether your recording already arrived…'
+  if (stage === 'confirming') return 'Almost done. We are making sure it arrived safely…'
+  if (stage === 'preparing') return retrying ? 'Trying again…' : 'Getting ready to send…'
+  return `${retrying ? 'Trying again' : 'Sending'}, ${percent}%. Please keep this page open.`
+}
+
 export default function RecordPage({ kind }: { kind: MediaKind }) {
   const text = copy[kind]
   const { refs: { camera, composite, overlay, meter }, ...r } = useRecorder(kind)
-  const [person, setPerson] = useState(nobody)
-  const [progress, setProgress] = useState<number | null>(null)
+  const [person, setPerson] = useState(() => getDraft(kind)?.person ?? nobody)
+  const [progress, setProgress] = useState<Progress | null>(null)
+  const [tried, setTried] = useState(() => getDraft(kind)?.tried ?? false)
+  // Once the server has a record of this recording, its details are fixed.
+  const [registered, setRegistered] = useState(() => !!getDraft(kind)?.uploadId)
+  const sending = useRef<AbortController | null>(null)
   const [failure, setFailure] = useState('')
   const [sent, setSent] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -33,21 +53,40 @@ export default function RecordPage({ kind }: { kind: MediaKind }) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [unsent])
 
+  // Leaving the page stops the upload. The recording is kept, and can be retried on return.
+  useEffect(() => () => sending.current?.abort(), [])
+
+  const startAfresh = () => {
+    setFailure('')
+    setTried(false)
+    setRegistered(false)
+  }
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!r.clip) return
+    const draft = getDraft(kind)
+    // The ref changes at once, so a quick second press cannot start a second upload.
+    if (!draft || sending.current) return
+    const controller = sending.current = new AbortController()
+    draft.person = person
+    draft.tried = true
     setFailure('')
-    setProgress(0)
+    setProgress({ stage: draft.uploadId ? 'checking' : 'preparing', percent: 0, slow: false })
     try {
-      const { blob, mime, duration } = r.clip
-      await sendRecording({ kind, ...person, blob, mime, duration }, setProgress)
+      await sendRecording(kind, draft, controller.signal, setProgress)
       setSent(true)
+      startAfresh()
       r.discard()
       celebrate(2)
     } catch (error) {
-      setFailure((error as Error).message)
+      if (controller.signal.aborted) return
+      setFailure(explain(error))
+      setTried(true)
+      setRegistered(!!draft.uploadId)
+    } finally {
+      sending.current = null
+      setProgress(null)
     }
-    setProgress(null)
   }
 
   if (sent) {
@@ -133,7 +172,8 @@ export default function RecordPage({ kind }: { kind: MediaKind }) {
                 ? <video src={r.clip.url} controls playsInline className="mx-auto max-h-[62svh] max-w-full rounded-2xl bg-night" />
                 : <audio src={r.clip.url} controls className="w-full" />}
               <div className="mt-5 flex flex-wrap justify-center gap-3">
-                <button className="btn-line text-plum" disabled={progress !== null} onClick={r.prepare}><RotateCcw aria-hidden />Record again</button>
+                <button className="btn-line text-plum" disabled={progress !== null} onClick={() => { startAfresh(); void r.prepare() }}><RotateCcw aria-hidden />Record again</button>
+                <a className="btn-line text-plum" href={r.clip.url} download={`birthday-message.${r.clip.mime.split('/')[1]}`}><Download aria-hidden />Save a copy</a>
                 <button className="btn-line text-rose" disabled={progress !== null} onClick={() => setConfirmDelete(true)}><Trash2 aria-hidden />Delete</button>
               </div>
             </div>
@@ -142,31 +182,31 @@ export default function RecordPage({ kind }: { kind: MediaKind }) {
 
         {r.phase === 'review' && r.clip && (
           <form className="card relative space-y-6 overflow-hidden" onSubmit={submit}>
-            <PersonFields value={person} onChange={setPerson} />
+            <fieldset className="min-w-0" disabled={progress !== null || registered}>
+              <PersonFields value={person} onChange={setPerson} />
+            </fieldset>
+            {tried && !failure && progress === null && <Notice>This recording has not been delivered yet. It is still here, ready to send.</Notice>}
             {failure && (
               <Notice kind="error">
-                {failure} Your recording is still here.{' '}
-                <a href={r.clip.url} download={`birthday-message.${r.clip.mime.split('/')[1]}`} className="inline-flex items-center gap-1 font-semibold underline">
-                  <Download className="size-4" aria-hidden />Save a copy to this device
-                </a>
+                {failure} <strong>Your recording is still here.</strong> Keep this page open, or press “Save a copy” to store it on this device.
               </Notice>
             )}
             {progress !== null && (
               <div role="status">
-                <p className="mb-2">{progress < 100 ? `Sending, ${progress}%. Please keep this page open.` : 'Almost done…'}</p>
-                <div className="h-3 overflow-hidden rounded-full bg-cream"><div className="h-full bg-rose transition-all" style={{ width: `${progress}%` }} /></div>
+                <p className="mb-2">{describe(progress, tried)}</p>
+                <div className="h-3 overflow-hidden rounded-full bg-cream"><div className="h-full bg-rose transition-all" style={{ width: `${progress.percent}%` }} /></div>
               </div>
             )}
             <button className="btn-primary w-full" disabled={progress !== null}>
-              {progress !== null ? <Spinner /> : <Send aria-hidden />}Send my {text.noun}
+              {progress !== null ? <Spinner /> : tried ? <RotateCcw aria-hidden /> : <Send aria-hidden />}{tried ? 'Retry upload' : `Send my ${text.noun}`}
             </button>
           </form>
         )}
       </div>
       {confirmDelete && (
         <Confirm title="Delete this recording?" action="Delete" onClose={() => setConfirmDelete(false)}
-          onConfirm={() => { setConfirmDelete(false); r.discard() }}>
-          It has not been sent, and it cannot be recovered.
+          onConfirm={() => { setConfirmDelete(false); startAfresh(); r.discard() }}>
+          {tried ? 'We could not confirm that it was delivered, and this copy cannot be recovered.' : 'It has not been sent, and it cannot be recovered.'}
         </Confirm>
       )}
     </>
