@@ -1,0 +1,17 @@
+# Files that `vercel deploy` must not upload. The Vercel CLI does not read .gitignore.
+.env
+.env.*
+.git
+.vercel
+node_modules
+dist
+test-results
+*.log
+
+# Original photographs. The website serves the copies in Supabase storage.
+public/gallery
+
+# Not needed to build or run the website
+tests
+supabase
+scripts

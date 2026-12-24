@@ -17,9 +17,9 @@ const groq = createServer(async (req, res) => {
   const chunks: Buffer[] = []
   for await (const c of req) chunks.push(c as Buffer)
   groqRequest = JSON.parse(Buffer.concat(chunks).toString())
-  const messages = ['First suggested message.', 'Second suggested message.', 'Third suggested message.']
+  const messages = { first: 'First suggested message.', second: 'Second suggested message.', third: 'Third suggested message.' }
   res.setHeader('Content-Type', 'application/json')
-  res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ messages }) } }] }))
+  res.end(JSON.stringify({ choices: [{ message: { content: JSON.stringify(messages) } }] }))
 }).listen(54997)
 
 Object.assign(process.env, {
